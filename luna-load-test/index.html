@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Healthyfy API: load test, December 2026</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e6e6e6;
+  --series-1: #257de0;
+  --series-1-soft: #cfe2f8;
+  --good: #008a17;
+  --warning: #b97800;
+  --critical: #d03234;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #2e2e2e;
+    --series-1: #338ced;
+    --series-1-soft: #1f3550;
+    --good: #0aac23;
+    --warning: #d28e05;
+    --critical: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  background: var(--surface-0); color: var(--text-primary);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+main { max-width: 920px; margin: 0 auto; padding: 48px 20px 80px; }
+h1 { font-size: 34px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 22px; margin: 56px 0 6px; letter-spacing: -0.01em; }
+.lede { color: var(--text-secondary); font-size: 18px; margin: 0 0 28px; }
+.muted { color: var(--text-secondary); }
+.card { background: var(--surface-1); border-radius: 14px; padding: 22px; margin: 16px 0; }
+.heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.hero { background: var(--surface-1); border-radius: 14px; padding: 18px 20px; }
+.hero .n { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.hero .l { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+.kid-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 4px; }
+.kid { width: 14px; height: 14px; border-radius: 50%; background: var(--series-1); }
+.explain { display: grid; grid-template-columns: 120px 1fr; gap: 6px 18px; align-items: center; }
+.explain .rps { font-size: 26px; font-weight: 700; text-align: right; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--grid); }
+th { color: var(--text-secondary); font-weight: 600; font-size: 13px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.status { font-weight: 600; white-space: nowrap; }
+.status.good { color: var(--good); } .status.warning { color: var(--warning); } .status.critical { color: var(--critical); }
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 12px; }
+.chart .val { fill: var(--text-primary); font-weight: 600; font-size: 13px; }
+.tip { position: absolute; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
+  padding: 7px 10px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .1s; white-space: nowrap; }
+.toggle { font-size: 13px; color: var(--series-1); background: none; border: 0; cursor: pointer; padding: 0; margin-top: 10px; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.stage { background: var(--surface-1); border-radius: 14px; padding: 18px; border-top: 4px solid var(--series-1); }
+.stage h3 { margin: 0 0 4px; font-size: 17px; }
+.stage .who { color: var(--text-secondary); font-size: 14px; margin-bottom: 8px; }
+.stage ul { margin: 0; padding-left: 18px; font-size: 15px; }
+.idea { border-left: 4px solid var(--good); }
+.blocker { border-left: 4px solid var(--critical); }
+.fix { display: grid; grid-template-columns: 70px 1fr; gap: 4px 14px; margin: 10px 0; }
+.fix b { font-variant-numeric: tabular-nums; }
+footer { margin-top: 56px; font-size: 13px; color: var(--text-secondary); }
+</style>
+</head>
+<body class="viz-root">
+<main>
+
+<h1>How much can Luna handle?</h1>
+<p class="lede">Load test of the Healthyfy API, December 2026. What we fixed this week, where today's setup stops, and what we need before we roll out to schools.</p>
+
+<div class="heroes">
+  <div class="hero"><div class="n">10&times;</div><div class="l">faster for the slowest requests after this week's fixes (5.5 s to 0.2 s)</div></div>
+  <div class="hero"><div class="n">0.1 s</div><div class="l">typical time for a kid to open the app under load (was 3.4 s)</div></div>
+  <div class="hero"><div class="n">~60</div><div class="l">schools on their big break at the same moment, the most today's setup can take</div></div>
+  <div class="hero"><div class="n">0</div><div class="l">errors in all tests. When overloaded it gets slow, it does not crash</div></div>
+</div>
+
+<h2>First: what is a "request per second"?</h2>
+<p class="muted">The numbers below sound big. They are not. Here is how to read them.</p>
+<div class="card">
+  <p style="margin-top:0">Every time a kid opens Luna, the app makes about <b>8 requests</b> to our server (profile, score, coins, inbox, chat key, leaderboard, challenges). One dot below is one kid opening the app.</p>
+  <div class="explain">
+    <div class="rps">8/s</div><div><div class="kid-row" id="k1"></div><span class="muted">1 kid opening the app every second</span></div>
+    <div class="rps">100/s</div><div><div class="kid-row" id="k2"></div><span class="muted">12 kids per second, about 720 per minute</span></div>
+    <div class="rps">330/s</div><div><div class="kid-row" id="k3"></div><span class="muted">40 kids per second, about 2,400 per minute. Today's limit.</span></div>
+  </div>
+  <p style="margin-bottom:0">On a normal day, even with thousands of students, we are far below this. These numbers only matter at the single busiest moment of the day, which for schools is the big break.</p>
+</div>
+
+<h2>What we fixed this week</h2>
+<p class="muted">Same test every time: 200 phones opening the app nonstop for 3 minutes against the live API. The chart shows the slowest 5% of requests (what the unlucky 1 in 20 feels).</p>
+<div class="card">
+  <div class="chart" id="fixChart"></div>
+  <button class="toggle" data-target="fixTable">Show as table</button>
+  <div id="fixTable" hidden>
+    <table>
+      <tr><th></th><th class="num">Typical request</th><th class="num">Slowest 5%</th><th class="num">Requests/s</th><th class="num">Kid opens app</th></tr>
+      <tr><td>Before</td><td class="num">274 ms</td><td class="num">5.5 s</td><td class="num">104</td><td class="num">3.4 s</td></tr>
+      <tr><td>Login check fix (#608)</td><td class="num">182 ms</td><td class="num">2.0 s</td><td class="num">140</td><td class="num">0.56 s</td></tr>
+      <tr><td>One user lookup (#609)</td><td class="num">122 ms</td><td class="num">2.2 s</td><td class="num">136</td><td class="num">0.56 s</td></tr>
+      <tr><td>Langfuse off (#610)</td><td class="num">68 ms</td><td class="num">0.2 s</td><td class="num">161</td><td class="num">0.10 s</td></tr>
+    </table>
+  </div>
+  <div class="fix"><b>#608</b><span>Every request re-prepared the secret key that checks the login token. Now it is prepared once at startup. Biggest win for app open time.</span></div>
+  <div class="fix"><b>#609</b><span>The login check ran twice on some screens and loading the user took two database queries. Now once, one query: 41% fewer database queries.</span></div>
+  <div class="fix"><b>#610</b><span>Every request was sent to Langfuse, our AI tracing tool. Its server could not keep up and kept restarting, and the API burned CPU retrying. Switched off with a flag until we decide what to trace (most likely only the AI calls).</span></div>
+</div>
+
+<h2>What that means for schools</h2>
+<p class="muted">Germany has about 9 million students in 32,800 schools, so about <b>274 students per school</b>. For the busiest moment we assume <b>30% of all students open the app within the same 2 minutes</b> (big break, same time everywhere). That is a deliberately harsh worst case.</p>
+<div class="card">
+  <div class="chart" id="schoolChart"></div>
+  <button class="toggle" data-target="schoolTable">Show as table</button>
+  <div id="schoolTable" hidden>
+    <table>
+      <tr><th class="num">Schools</th><th class="num">Students</th><th class="num">Requests/s at the busiest moment</th><th>Today's setup</th></tr>
+      <tr><td class="num">5</td><td class="num">1,400</td><td class="num">30</td><td><span class="status good">&#10003; fine</span></td></tr>
+      <tr><td class="num">10</td><td class="num">2,700</td><td class="num">55</td><td><span class="status good">&#10003; fine</span></td></tr>
+      <tr><td class="num">20</td><td class="num">5,500</td><td class="num">110</td><td><span class="status good">&#10003; fine</span></td></tr>
+      <tr><td class="num">60</td><td class="num">16,000</td><td class="num">330</td><td><span class="status warning">&#9888; at the limit</span></td></tr>
+      <tr><td class="num">200</td><td class="num">55,000</td><td class="num">1,100</td><td><span class="status critical">&#10005; needs stage 2</span></td></tr>
+      <tr><td class="num">1,800</td><td class="num">500,000</td><td class="num">10,000</td><td><span class="status critical">&#10005; needs stage 3</span></td></tr>
+    </table>
+  </div>
+</div>
+
+<h2>Where it breaks today</h2>
+<div class="card">
+  <p style="margin-top:0">We kept adding app opens per second until the setup could not keep up. Up to about <b>330 requests per second</b> everything is fast. Above that, both the API servers and the database are close to fully busy and requests start to wait in line. Nothing crashed and nothing returned errors.</p>
+  <p style="margin-bottom:0">We also saw that when 200 brand-new accounts open the app in the same second, the first 5 seconds are slow (up to 6 s) before it settles. That is the "whole class opens the app when the teacher says so" moment, and it is on the list below.</p>
+</div>
+
+<h2>Plan for growing</h2>
+<p class="muted">Estimates until the full database test confirms them.</p>
+<div class="stages">
+  <div class="stage"><h3>Stage 1</h3><div class="who">up to ~60 schools, 16,000 students</div><ul><li>Today's setup</li><li>Automatic scaling of the API from 2 to 3 servers</li></ul></div>
+  <div class="stage"><h3>Stage 2</h3><div class="who">up to ~200 schools, 55,000 students</div><ul><li>More API servers on full-power (non-burstable) machines</li><li>A bigger database</li></ul></div>
+  <div class="stage"><h3>Stage 3</h3><div class="who">up to 500,000 students</div><ul><li>A much bigger database plus read-only copies</li><li>Redis cache for leaderboards and scores</li><li>API servers scale across several machines</li></ul></div>
+</div>
+<div class="card idea">
+  <b>Better idea before buying servers:</b> one "app open" call that returns everything the home screen needs at once, instead of 6 to 8 separate calls. That cuts our traffic about 6 times and pushes every stage above roughly 6 times further out. Cheapest scaling we can do.
+</div>
+
+<h2>Not tested yet</h2>
+<div class="card">
+  <div class="fix"><b>Data</b><span>Today's database has very few users, so every query is fast. Next: a copy of the database filled with 20, then 100 schools of realistic students, parents and months of history, under the same load.</span></div>
+  <div class="fix"><b>Users</b><span>The test used a handful of test accounts. The next one uses thousands.</span></div>
+  <div class="fix"><b>Scale</b><span>The test ran from one laptop. For bigger numbers the load generator runs inside Azure.</span></div>
+</div>
+<div class="card blocker">
+  <b>Blocker:</b> our cloud account caps how many servers we can add. We need to raise that limit before we can test or run stage 2. Raising it is free; we only pay for machines while they run.
+</div>
+
+<footer>Measured with k6 against our live API. Server CPU from Kubernetes, database CPU from Azure Monitor, request times from the ingress logs. School numbers: <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/11/PD26_384_213.html" style="color:inherit">Destatis, school year 2025/26</a>.</footer>
+</main>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+[['k1', 1], ['k2', 12], ['k3', 40]].forEach(([id, n]) => { const r = document.getElementById(id); for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'kid'; r.appendChild(d); } });
+document.querySelectorAll('.toggle').forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.target); t.hidden = !t.hidden; b.textContent = t.hidden ? 'Show as table' : 'Hide table'; });
+
+function tipFor(box) { const t = document.createElement('div'); t.className = 'tip'; box.appendChild(t); return t; }
+function showTip(tip, box, evt, html) { const r = box.getBoundingClientRect(); tip.innerHTML = html; tip.style.opacity = 1;
+  let x = evt.clientX - r.left + 12; if (x + tip.offsetWidth > r.width) x = evt.clientX - r.left - tip.offsetWidth - 12; tip.style.left = x + 'px'; tip.style.top = (evt.clientY - r.top - 36) + 'px'; }
+
+(function fixChart() {
+  const box = document.getElementById('fixChart'), tip = tipFor(box);
+  const data = [['Before', 5.5, '274 ms typical, 104 req/s'], ['#608 login check', 2.0, '182 ms typical, 140 req/s'], ['#609 one lookup', 2.2, '122 ms typical, 136 req/s'], ['#610 Langfuse off', 0.2, '68 ms typical, 161 req/s']];
+  const W = 860, H = 250, L = 40, B = 36, T = 16, max = 6, bw = 110, step = (W - L) / data.length;
+  const s = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Slowest 5% of requests per stage, in seconds' }, box);
+  const y = v => T + (H - T - B) * (1 - v / max);
+  [0, 2, 4, 6].forEach(v => { el('line', { x1: L, x2: W, y1: y(v), y2: y(v), stroke: 'var(--grid)' }, s); el('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, s).textContent = v + ' s'; });
+  data.forEach(([name, v, more], i) => {
+    const x = L + i * step + (step - bw) / 2, h = y(0) - y(v), last = i === data.length - 1;
+    el('path', { d: `M${x},${y(0)} V${y(v) + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${y(0)} Z`, fill: last ? 'var(--series-1)' : 'var(--series-1-soft)' }, s);
+    el('text', { x: x + bw / 2, y: y(v) - 8, 'text-anchor': 'middle', class: 'val' }, s).textContent = v + ' s';
+    el('text', { x: x + bw / 2, y: H - 12, 'text-anchor': 'middle' }, s).textContent = name;
+    const hit = el('rect', { x: L + i * step, y: T, width: step, height: H - T - B, fill: 'transparent' }, s);
+    hit.addEventListener('mousemove', e => showTip(tip, box, e, `<b>${name}</b><br>slowest 5%: ${v} s<br>${more}`));
+    hit.addEventListener('mouseleave', () => tip.style.opacity = 0);
+  });
+})();
+
+(function schoolChart() {
+  const box = document.getElementById('schoolChart'), tip = tipFor(box);
+  const data = [[5, 1400, 30], [10, 2700, 55], [20, 5500, 110], [60, 16000, 330], [200, 55000, 1100], [1800, 500000, 10000]];
+  const W = 860, rowH = 40, L = 130, R = 70, T = 26, H = T + data.length * rowH + 30, cap = 330;
+  const s = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Peak requests per second by number of schools, against today\'s limit of 330' }, box);
+  const lmax = Math.log10(20000), lmin = Math.log10(10), x = v => L + (W - L - R) * (Math.log10(v) - lmin) / (lmax - lmin);
+  [10, 100, 1000, 10000].forEach(v => { el('line', { x1: x(v), x2: x(v), y1: T, y2: H - 30, stroke: 'var(--grid)' }, s); el('text', { x: x(v), y: H - 10, 'text-anchor': 'middle' }, s).textContent = v.toLocaleString('en') + '/s'; });
+  data.forEach(([sc, st, rps], i) => {
+    const yy = T + i * rowH + 8, over = rps > cap, at = rps === cap;
+    el('text', { x: L - 12, y: yy + 17, 'text-anchor': 'end', class: 'val' }, s).textContent = sc.toLocaleString('en') + ' schools';
+    el('rect', { x: L, y: yy + 4, width: Math.max(4, x(rps) - L), height: 20, rx: 4, fill: over ? 'var(--critical)' : at ? 'var(--warning)' : 'var(--series-1)', opacity: over ? 0.85 : 1 }, s);
+    el('text', { x: x(rps) + 8, y: yy + 19 }, s).textContent = rps.toLocaleString('en') + '/s';
+    const hit = el('rect', { x: 0, y: yy, width: W, height: rowH - 4, fill: 'transparent' }, s);
+    hit.addEventListener('mousemove', e => showTip(tip, box, e, `<b>${sc.toLocaleString('en')} schools</b><br>${st.toLocaleString('en')} students<br>${rps.toLocaleString('en')} requests/s at the busiest moment<br>${over ? 'over today\'s limit' : at ? 'at today\'s limit' : 'fine today'}`));
+    hit.addEventListener('mouseleave', () => tip.style.opacity = 0);
+  });
+  el('line', { x1: x(cap), x2: x(cap), y1: T - 8, y2: H - 30, stroke: 'var(--text-primary)', 'stroke-width': 2, 'stroke-dasharray': '4 4' }, s);
+  el('text', { x: x(cap) + 6, y: T - 2, class: 'val' }, s).textContent = "today's limit: 330/s";
+})();
+</script>
+</body>
+</html>
